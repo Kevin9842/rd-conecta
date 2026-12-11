@@ -43,3 +43,13 @@ export async function signOut() {
   redirect("/login");
 }
 
+// HU02 Criterio 3: Recuperación de contraseña
+export async function requestPasswordReset(formData: FormData) {
+  const email = field(formData, "email");
+  if (!email) redirect("/forgot-password?error=missing_fields");
+
+  const supabase = await createClient();
+  await supabase.auth.resetPasswordForEmail(email);
+  redirect("/login?message=reset_email_sent");
+}
+

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { UserPlus } from "lucide-react";
 import { signUp } from "../actions";
 import { messageFor } from "@/lib/messages";
 
@@ -9,26 +10,66 @@ type RegisterFormProps = {
 // HU01: Registro de usuario
 export function RegisterForm({ error }: RegisterFormProps) {
   return (
-    <form action={signUp} className="flex flex-col gap-3">
-      <h1 className="text-2xl font-semibold">Crear cuenta</h1>
-      {error && <p role="alert" className="text-red-600">{messageFor(error)}</p>}
-      <label>
-        Nombre completo
-        <input className="input" name="fullName" autoComplete="name" required />
-      </label>
-      <label>
-        Correo electrónico
-        <input className="input" name="email" type="email" autoComplete="email" required />
-      </label>
-      <label>
-        Contraseña
-        <input className="input" name="password" type="password" autoComplete="new-password" minLength={6} required />
-      </label>
-      <button className="button">Registrarme</button>
-      <p>
-        ¿Ya tienes cuenta? <Link className="underline" href="/login">Inicia sesión</Link>
+    <div className="surface-card p-6 space-y-5">
+      <div className="space-y-1.5">
+        <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+          <UserPlus className="h-5 w-5" />
+        </div>
+        <h1 className="display-title text-2xl font-semibold">Crear cuenta</h1>
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          Tu billetera digital para el transporte público de RD.
+        </p>
+      </div>
+
+      {error && (
+        <p role="alert" className="alert-error">
+          {messageFor(error)}
+        </p>
+      )}
+
+      <form action={signUp} className="flex flex-col gap-4">
+        <label className="field-label">
+          <span>Nombre completo</span>
+          <input
+            className="input"
+            name="fullName"
+            autoComplete="name"
+            placeholder="Juan Pérez"
+            required
+          />
+        </label>
+        <label className="field-label">
+          <span>Correo electrónico</span>
+          <input
+            className="input"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="nombre@correo.com"
+            required
+          />
+        </label>
+        <label className="field-label">
+          <span>Contraseña</span>
+          <input
+            className="input"
+            name="password"
+            type="password"
+            autoComplete="new-password"
+            placeholder="Mínimo 6 caracteres"
+            minLength={6}
+            required
+          />
+        </label>
+        <button className="button">Registrarme</button>
+      </form>
+
+      <p className="text-center text-sm text-zinc-500 dark:text-zinc-400">
+        ¿Ya tienes cuenta?{" "}
+        <Link className="font-medium text-blue-600 hover:underline dark:text-blue-400" href="/login">
+          Inicia sesión
+        </Link>
       </p>
-    </form>
+    </div>
   );
 }
-

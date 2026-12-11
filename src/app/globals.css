@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f8f9fa;
+  --foreground: #1f1f1f;
+  --surface: #ffffff;
+  --surface-tonal: #f0f4f9;
+  --outline: #e0e3e7;
 }
 
 @theme inline {
@@ -14,23 +17,77 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --background: #111318;
+    --foreground: #e3e3e3;
+    --surface: #1a1d24;
+    --surface-tonal: #232730;
+    --outline: #2e323d;
   }
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, sans-serif;
 }
 
-/* Shared form look for all screens. */
 @layer components {
-  .input {
-    @apply w-full rounded-lg border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900;
+  .surface-card {
+    background-color: var(--surface);
+    border: 1px solid var(--outline);
+    @apply rounded-2xl;
   }
+
+  .surface-tonal {
+    background-color: var(--surface-tonal);
+    @apply rounded-2xl;
+  }
+
+  .display-title {
+    letter-spacing: -0.015em;
+    line-height: 1.15;
+  }
+
+  .field-label {
+    @apply flex flex-col gap-1.5 text-sm font-medium text-[#444746] dark:text-[#c4c7c5];
+  }
+
+  .input {
+    border: 1px solid #c4c7c5;
+    @apply w-full rounded-xl bg-transparent px-3.5 py-2.5 text-sm text-[#1f1f1f] outline-none transition-colors placeholder:text-[#747775] focus:border-[#0b57d0] focus:ring-2 focus:ring-[#0b57d0]/20 dark:border-[#444746] dark:text-[#e3e3e3] dark:focus:border-[#a8c7fa] dark:focus:ring-[#a8c7fa]/20;
+  }
+
   .button {
-    @apply w-full rounded-lg bg-blue-700 px-3 py-2 font-medium text-white hover:bg-blue-800;
+    @apply w-full rounded-full bg-[#0b57d0] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#0842a0] disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#a8c7fa] dark:text-[#062e6f] dark:hover:bg-[#8ab4f8];
+    transition: background-color 150ms ease-out, transform 100ms ease-out;
+  }
+
+  .button-tonal {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-[#d3e3fd] px-4 py-2 text-sm font-medium text-[#041e49] hover:bg-[#c2d7fa] dark:bg-[#004a77] dark:text-[#c2e7ff] dark:hover:bg-[#00578d];
+    transition: background-color 150ms ease-out, transform 100ms ease-out;
+  }
+
+  .button:active:not(:disabled),
+  .button-tonal:active:not(:disabled),
+  .tactile:active {
+    transform: scale(0.98);
+    transition: transform 100ms ease-out;
+  }
+
+  .alert-success {
+    @apply rounded-xl border border-emerald-600/25 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300;
+  }
+
+  .alert-error {
+    @apply rounded-xl border border-red-600/25 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button,
+  .button-tonal,
+  .tactile {
+    transition: none !important;
+    transform: none !important;
   }
 }

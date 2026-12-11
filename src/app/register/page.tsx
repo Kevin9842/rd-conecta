@@ -4,5 +4,11 @@ import { RegisterForm } from "@/features/auth";
 export default async function RegisterPage({ searchParams }: PageProps<"/register">) {
   const { error } = await searchParams;
 
-  return <RegisterForm error={error} />;
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6">
+      <div className="w-full max-w-md">
+        <RegisterForm error={error} />
+      </div>
+    </div>
+  );
 }
