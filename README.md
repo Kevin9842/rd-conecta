@@ -10,7 +10,7 @@ MVP: el ciudadano crea su cuenta, consulta su saldo, recarga y paga el Metro.
 
 ## Docker en producción
 
-Crea `env.production` con `SITE_URL` (URL pública de la app), `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Agrega `DATABASE_URL` si usas Drizzle. Inicia con `docker compose --env-file env.production up -d --build`.
+Crea `env.production` con `SITE_URL=https://rd-conecta.kevin.services`, `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Agrega `DATABASE_URL` si usas Drizzle. Inicia con `docker compose --env-file env.production up -d --build`.
 
 El servicio `git-sync` revisa `origin/main` cada minuto y reconstruye la app cuando encuentra un commit nuevo. Necesita un remoto Git por SSH, `/srv/.ssh/id_ed25519`, `/srv/.ssh/known_hosts` y acceso a `/var/run/docker.sock`. `env.production` no se debe subir a Git.
 
@@ -18,10 +18,10 @@ El servicio `git-sync` revisa `origin/main` cada minuto y reconstruye la app cua
 
 El código usa Supabase Auth para registro, activación y restablecimiento. Para probar el envío a direcciones externas, configura un SMTP personalizado en Supabase Auth. En sus ajustes de SMTP, establece el correo remitente autorizado y el nombre **RD Conecta**. El contenedor no necesita credenciales SMTP.
 
-Define `SITE_URL` en `env.production` y en Supabase Auth usa esa URL como Site URL. Agrega estas URLs exactas en Redirect URLs:
+En Supabase Auth usa `https://rd-conecta.kevin.services` como Site URL. Agrega estas URLs exactas en Redirect URLs:
 
-- `${SITE_URL}/auth/confirm?flow=signup`
-- `${SITE_URL}/auth/confirm?flow=recovery`
+- `https://rd-conecta.kevin.services/auth/confirm?flow=signup`
+- `https://rd-conecta.kevin.services/auth/confirm?flow=recovery`
 
 En Supabase Dashboard, abre Authentication → Email Templates. Copia `supabase/templates/confirmation.html` en la plantilla Confirm signup y usa el asunto `Confirma tu cuenta de RD Conecta`. Copia `supabase/templates/recovery.html` en Reset password y usa `Restablece tu contraseña de RD Conecta`. Mantén `{{ .ConfirmationURL }}` en los botones y desactiva el seguimiento de clics del proveedor para que no reescriba los enlaces.
 

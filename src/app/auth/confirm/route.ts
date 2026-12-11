@@ -11,6 +11,7 @@ export async function GET(request: NextRequest) {
   const tokenHash = params.get("token_hash");
   const type = params.get("type") as EmailOtpType | null;
   const flow = params.get("flow");
+  const publicBaseUrl = process.env.SITE_URL?.trim() || request.nextUrl.origin;
   const supabase = await createClient();
 
   let verified = false;
@@ -26,11 +27,11 @@ export async function GET(request: NextRequest) {
     const errorCode = flow === "recovery" || type === "recovery"
       ? "reset_link_invalid"
       : "activation_link_invalid";
-    return NextResponse.redirect(new URL(`/login?error=${errorCode}`, request.url));
+    return NextResponse.redirect(new URL(`/login?error=${errorCode}`, publicBaseUrl));
   }
 
   const target = flow === "recovery" || type === "recovery"
     ? "/reset-password"
     : "/login?message=email_confirmed";
-  return NextResponse.redirect(new URL(target, request.url));
+  return NextResponse.redirect(new URL(target, publicBaseUrl));
 }
