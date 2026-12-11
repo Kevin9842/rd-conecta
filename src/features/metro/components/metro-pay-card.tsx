@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowLeft, BusFront, CableCar, CheckCircle2, TrainFront, Wallet } from "lucide-react";
+import { ArrowLeft, BusFront, CableCar, TrainFront, Wallet } from "lucide-react";
 import { payPublicTransport } from "../actions";
 import { messageFor } from "@/lib/messages";
 import type { TransactionReceipt } from "@/features/history/queries";
+import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ToastNotice } from "@/components/toast-notice";
 
 type MetroPayCardProps = {
   balance: number | null;
@@ -26,9 +28,27 @@ const money = new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP
 
 // HU06 + HU07: pago de Metro, OMSA y Teleférico desde una sola billetera.
 export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const confirmed = useRef(false);
   const [service, setService] = useState<(typeof SERVICES)[number]["id"]>("metro_line_1");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const hasEnough = balance !== null && balance >= FARE;
   const selectedService = SERVICES.find((item) => item.id === service)!;
+  const estimatedBalance = balance === null ? null : balance - FARE;
+
+  function guardSubmit(event: FormEvent<HTMLFormElement>) {
+    if (confirmed.current) return;
+    event.preventDefault();
+    setConfirmOpen(true);
+  }
+
+  function confirmPayment() {
+    confirmed.current = true;
+    setIsSubmitting(true);
+    setConfirmOpen(false);
+    formRef.current?.requestSubmit();
+  }
 
   return (
     <motion.div
@@ -61,48 +81,30 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
       </div>
 
       {receipt && receipt.type !== "top_up" && (
-        <motion.section
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          role="status"
-          aria-live="polite"
-          className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4"
+        <ToastNotice
+          variant="success"
+          title="Pago realizado"
+          description={`${receipt.description ?? "Pago de transporte"} · ${money.format(receipt.amount)}`}
         >
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
-            <div className="min-w-0 space-y-1">
-              <h2 className="font-semibold text-emerald-800 dark:text-emerald-200">
-                Pago realizado
-              </h2>
-              <p className="text-sm text-emerald-900/90 dark:text-emerald-100/90">
-                {receipt.description ?? "Pago de transporte"} · {money.format(receipt.amount)}
-              </p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-300">
-                Nuevo saldo: <strong className="tabular-nums">
-                  {receipt.balanceAfter === null
-                    ? balance === null ? "No disponible" : money.format(balance)
-                    : money.format(receipt.balanceAfter)}
-                </strong>
-                <span className="ml-2 text-zinc-500 dark:text-zinc-400">Comprobante #{receipt.id}</span>
-              </p>
-            </div>
-          </div>
-        </motion.section>
+          Nuevo saldo: {receipt.balanceAfter === null
+            ? balance === null ? "No disponible" : money.format(balance)
+            : money.format(receipt.balanceAfter)} · Comprobante #{receipt.id}
+        </ToastNotice>
       )}
 
       {error && (
-        <div role="alert" aria-live="assertive" className="alert-error space-y-2">
-          <p>{messageFor(error)}</p>
+        <ToastNotice
+          variant="error"
+          title="No se pudo completar el pago"
+          description={messageFor(error) ?? "Revisa tu saldo e inténtalo de nuevo."}
+        >
           {error === "insufficient_balance" && (
-            <Link
-              href="/top-up"
-              className="tactile inline-flex items-center gap-1.5 font-semibold underline"
-            >
+            <Link href="/top-up" className="tactile mt-1 inline-flex items-center gap-1.5 font-semibold underline">
               <Wallet className="h-3.5 w-3.5" />
               Recargar billetera
             </Link>
           )}
-        </div>
+        </ToastNotice>
       )}
 
       <div className="grid grid-cols-2 gap-3">
@@ -120,7 +122,7 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
         </div>
       </div>
 
-      <form action={payPublicTransport} className="space-y-4">
+      <form ref={formRef} action={payPublicTransport} onSubmit={guardSubmit} className="space-y-4">
         <input type="hidden" name="service" value={service} />
         <fieldset className="space-y-2">
           <legend className="mb-2 text-sm font-medium">Selecciona el servicio</legend>
@@ -163,11 +165,40 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
           whileTap={{ scale: 0.98 }}
           transition={{ type: "spring", bounce: 0, duration: 0.2 }}
           className="button"
-          disabled={!hasEnough}
+          disabled={!hasEnough || isSubmitting}
         >
-          {hasEnough ? `Pagar ${money.format(FARE)}` : "Intentar pago"}
+          {isSubmitting ? "Procesando…" : hasEnough ? "Revisar pago" : "Saldo insuficiente"}
         </motion.button>
       </form>
+
+      <ConfirmationDialog
+        open={confirmOpen}
+        title="Confirmar pago de transporte"
+        description="Verifica el servicio y el saldo que quedará después del pago."
+        confirmLabel="Confirmar pago"
+        busy={isSubmitting}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={confirmPayment}
+      >
+        <dl className="surface-tonal space-y-3 rounded-xl p-4 text-sm">
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-zinc-600 dark:text-zinc-400">Servicio</dt>
+            <dd className="text-right font-semibold">{selectedService.label}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-zinc-600 dark:text-zinc-400">Monto del pasaje</dt>
+            <dd className="font-semibold tabular-nums">{money.format(FARE)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-zinc-600 dark:text-zinc-400">Saldo actual</dt>
+            <dd className="font-medium tabular-nums">{balance === null ? "No disponible" : money.format(balance)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-t border-zinc-300/70 pt-3 font-semibold dark:border-zinc-700">
+            <dt>Saldo después del pago</dt>
+            <dd className="tabular-nums">{estimatedBalance === null ? "No disponible" : money.format(estimatedBalance)}</dd>
+          </div>
+        </dl>
+      </ConfirmationDialog>
     </motion.div>
   );
 }
