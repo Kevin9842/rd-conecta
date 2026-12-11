@@ -8,6 +8,19 @@ import { MESSAGES } from "@/lib/messages";
 const knownCode = (code?: string) => (code && code in MESSAGES ? code : "unknown");
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim();
 
+async function authCallbackUrl(flow: "signup" | "recovery") {
+  const origin = process.env.SITE_URL?.trim() || (await headers()).get("origin");
+  if (!origin) return null;
+
+  try {
+    const callback = new URL("/auth/confirm", origin);
+    callback.searchParams.set("flow", flow);
+    return callback.toString();
+  } catch {
+    return null;
+  }
+}
+
 // HU01: Registro de usuario
 export async function signUp(formData: FormData) {
   const fullName = field(formData, "fullName");
@@ -15,11 +28,14 @@ export async function signUp(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   if (!fullName || !email || !password) redirect("/register?error=missing_fields");
 
+  const emailRedirectTo = await authCallbackUrl("signup");
+  if (!emailRedirectTo) redirect("/register?error=auth_config_missing");
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName } },
+    options: { data: { full_name: fullName }, emailRedirectTo },
   });
   if (error) redirect(`/register?error=${knownCode(error.code)}`);
   // No session means Supabase has "Confirm email" on.
@@ -49,10 +65,12 @@ export async function requestPasswordReset(formData: FormData) {
   const email = field(formData, "email");
   if (!email) redirect("/forgot-password?error=missing_fields");
 
-  const origin = (await headers()).get("origin") ?? "";
+  const emailRedirectTo = await authCallbackUrl("recovery");
+  if (!emailRedirectTo) redirect("/forgot-password?error=auth_config_missing");
+
   const supabase = await createClient();
-  // The email link lands on /auth/confirm, which signs the user in and sends them to /reset-password.
-  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/confirm` });
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: emailRedirectTo });
+  if (error) redirect(`/forgot-password?error=${knownCode(error.code)}`);
   redirect("/login?message=reset_email_sent");
 }
 
@@ -60,6 +78,7 @@ export async function requestPasswordReset(formData: FormData) {
 export async function updatePassword(formData: FormData) {
   const password = String(formData.get("password") ?? "");
   if (!password) redirect("/reset-password?error=missing_fields");
+  if (password.length < 6) redirect("/reset-password?error=weak_password");
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password });

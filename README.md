@@ -14,6 +14,19 @@ En el servidor, crea `env.production` con `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUB
 
 Si en Supabase está activo "Confirm email" (Authentication → Sign In / Providers), el usuario debe confirmar su correo antes de entrar.
 
+### Correos de autenticación
+
+En `env.production`, define `SITE_URL` con la URL pública de esta app. En Supabase, configura esa dirección como Site URL y agrega estas dos URLs exactas a Redirect URLs:
+
+- `${SITE_URL}/auth/confirm?flow=signup`
+- `${SITE_URL}/auth/confirm?flow=recovery`
+
+Configura un SMTP personalizado en Supabase Auth para que los correos de activación y recuperación lleguen a usuarios externos. Mantén `{{ .ConfirmationURL }}` en las plantillas para que Supabase aplique el redirect configurado. La app solicita y valida los enlaces con Supabase Auth; el contenedor no necesita credenciales SMTP.
+
+### Correos de autenticación
+
+Configura `SITE_URL` en `env.production` con la URL pública de la app. En la configuración de URL de Supabase, usa esa URL como sitio y permite `${SITE_URL}/auth/confirm` como redirect. Para enviar correos a usuarios reales, configura un servidor SMTP personalizado en Supabase Auth. La app usa Supabase Auth para enviar la confirmación y la recuperación; no requiere credenciales SMTP en el contenedor.
+
 ## Flujo de trabajo
 
 Nada va directo a `main`: rama por trabajo y Pull Request.
