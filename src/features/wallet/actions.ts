@@ -17,13 +17,8 @@ export async function topUp(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { data: newBalance, error } = await supabase.rpc("top_up", { p_amount: amount });
+  const { error } = await supabase.rpc("top_up", { p_amount: amount });
   if (error) redirect(`/top-up?error=${error.message === "invalid_amount" ? "invalid_amount" : "unknown"}`);
-
-  const params = new URLSearchParams({
-    message: "top_up_ok",
-    recharged: String(amount),
-    balance: String(newBalance ?? ""),
-  });
-  redirect(`/?${params.toString()}`);
+  // Only a message code in the URL: the balance shown comes from the database, so a crafted link can't fake it.
+  redirect("/?message=top_up_ok");
 }

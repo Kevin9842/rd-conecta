@@ -10,20 +10,13 @@ const money = new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP
 
 // HU04: Pantalla principal responsive (mobile, tablet y PC).
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const [{ message, recharged, balance: updatedBalance }, wallet, identity, recent] =
+  const [{ message }, wallet, identity, recent] =
     await Promise.all([
       searchParams,
       getWalletOverview(),
       getIdentityStatus(),
       getTransactionHistory(4),
     ]);
-
-  const showTopUpDetails =
-    message === "top_up_ok" &&
-    typeof recharged === "string" &&
-    recharged !== "" &&
-    typeof updatedBalance === "string" &&
-    updatedBalance !== "";
 
   return (
     <AppShell>
@@ -38,15 +31,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </header>
 
         {message && (
-          <div role="status" className="alert-success space-y-0.5">
-            <p>{messageFor(message)}</p>
-            {showTopUpDetails && (
-              <p className="text-xs opacity-90 tabular-nums">
-                Recargado: <strong>{money.format(Number(recharged))}</strong> · Nuevo saldo:{" "}
-                <strong>{money.format(Number(updatedBalance))}</strong>
-              </p>
-            )}
-          </div>
+          <p role="status" className="alert-success">
+            {messageFor(message)}
+          </p>
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
