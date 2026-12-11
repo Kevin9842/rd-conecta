@@ -34,6 +34,8 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const hasEnough = balance !== null && balance >= FARE;
+  const needsTopUp = balance === null ? error === "insufficient_balance" : !hasEnough;
+  const blockedPaymentLabel = balance === null ? "Saldo no disponible" : "Saldo insuficiente";
   const selectedService = SERVICES.find((item) => item.id === service)!;
   const estimatedBalance = balance === null ? null : balance - FARE;
 
@@ -97,14 +99,7 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
           variant="error"
           title="No se pudo completar el pago"
           description={messageFor(error) ?? "Revisa tu saldo e inténtalo de nuevo."}
-        >
-          {error === "insufficient_balance" && (
-            <Link href="/top-up" className="tactile mt-1 inline-flex items-center gap-1.5 font-semibold underline">
-              <Wallet className="h-3.5 w-3.5" />
-              Recargar billetera
-            </Link>
-          )}
-        </ToastNotice>
+        />
       )}
 
       <div className="grid grid-cols-2 gap-3">
@@ -167,8 +162,14 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
           className="button"
           disabled={!hasEnough || isSubmitting}
         >
-          {isSubmitting ? "Procesando…" : hasEnough ? "Revisar pago" : "Saldo insuficiente"}
+          {isSubmitting ? "Procesando…" : hasEnough ? "Revisar pago" : blockedPaymentLabel}
         </motion.button>
+        {needsTopUp && (
+          <Link href="/top-up" className="button-tonal min-h-11 w-full">
+            <Wallet className="h-4 w-4" aria-hidden="true" />
+            Recargar billetera
+          </Link>
+        )}
       </form>
 
       <ConfirmationDialog
