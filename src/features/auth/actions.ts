@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { MESSAGES } from "@/lib/messages";
@@ -48,8 +49,21 @@ export async function requestPasswordReset(formData: FormData) {
   const email = field(formData, "email");
   if (!email) redirect("/forgot-password?error=missing_fields");
 
+  const origin = (await headers()).get("origin") ?? "";
   const supabase = await createClient();
-  await supabase.auth.resetPasswordForEmail(email);
+  // The email link lands on /auth/confirm, which signs the user in and sends them to /reset-password.
+  await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin}/auth/confirm` });
   redirect("/login?message=reset_email_sent");
+}
+
+// HU02 Criterio 3: el usuario llega con sesión desde el enlace del correo y elige su nueva contraseña.
+export async function updatePassword(formData: FormData) {
+  const password = String(formData.get("password") ?? "");
+  if (!password) redirect("/reset-password?error=missing_fields");
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) redirect(`/reset-password?error=${knownCode(error.code)}`);
+  redirect("/?message=password_updated");
 }
 
