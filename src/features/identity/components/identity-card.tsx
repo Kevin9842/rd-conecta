@@ -7,6 +7,7 @@ import { ArrowLeft, BadgeCheck, IdCard, Lock } from "lucide-react";
 import { linkCedula } from "../actions";
 import { messageFor } from "@/lib/messages";
 import type { IdentityStatus } from "../queries";
+import { ToastNotice } from "@/components/toast-notice";
 
 type IdentityCardProps = {
   status: IdentityStatus;
@@ -57,14 +58,18 @@ export function IdentityCard({ status, error, message }: IdentityCardProps) {
       </div>
 
       {message && (
-        <p role="status" className="alert-success">
-          {messageFor(message)}
-        </p>
+        <ToastNotice
+          variant="success"
+          title="Identidad actualizada"
+          description={messageFor(message) ?? "La operación se completó correctamente."}
+        />
       )}
       {error && (
-        <p role="alert" className="alert-error">
-          {messageFor(error)}
-        </p>
+        <ToastNotice
+          variant="error"
+          title="No se pudo completar la operación"
+          description={messageFor(error) ?? "Revisa los datos e inténtalo de nuevo."}
+        />
       )}
 
       {status.linked ? (

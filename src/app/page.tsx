@@ -5,6 +5,7 @@ import { getTransactionHistory } from "@/features/history";
 import { getIdentityStatus } from "@/features/identity";
 import { WalletBalanceCard, getWalletOverview } from "@/features/wallet";
 import { messageFor } from "@/lib/messages";
+import { ToastNotice } from "@/components/toast-notice";
 
 const money = new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" });
 
@@ -31,9 +32,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         </header>
 
         {message && (
-          <p role="status" className="alert-success">
-            {messageFor(message)}
-          </p>
+          <ToastNotice
+            variant="success"
+            title="Operación completada"
+            description={messageFor(message) ?? "La operación se completó correctamente."}
+          />
         )}
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
