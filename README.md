@@ -1,32 +1,32 @@
-# RD Conecta
+﻿# RD Conecta
 
-MVP: el ciudadano crea su cuenta, ve su saldo, lo recarga (simulado) y paga el Metro.
+MVP: el ciudadano crea su cuenta, consulta su saldo, recarga y paga el Metro.
 
 ## Puesta en marcha
 
-1. En Supabase: SQL Editor → pegar y ejecutar `supabase/migrations/001_wallet.sql`.
-2. Crear `.env.local` con `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` usando los valores de Supabase (Project Settings → API).
-3. `npm install` y `npm run dev` → http://localhost:3000
+1. En Supabase, ejecuta las migraciones de `supabase/migrations`.
+2. Crea `.env.local` con `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` desde la configuración API de Supabase.
+3. Ejecuta `npm install` y `npm run dev` para abrir http://localhost:3000.
 
-### Docker
+## Docker en producción
 
-En el servidor, crea `env.production` con `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; agrega `DATABASE_URL` si usarás Drizzle. Configura el remoto Git para usar SSH y asegúrate de que `/srv/.ssh/id_ed25519` y `/srv/.ssh/known_hosts` existan en el servidor. Ejecuta `docker compose --env-file env.production up -d --build` para iniciar la app de producción y el sincronizador. El servicio `git-sync` revisa `origin/main` cada minuto; si detecta un commit nuevo, actualiza el checkout y reconstruye la app. El sincronizador necesita acceso a `/var/run/docker.sock` para pedirle a Docker que despliegue la nueva imagen. `env.production` queda excluido de Git y del contexto de build. Supabase sigue siendo un servicio externo.
+Crea `env.production` con `SITE_URL` (URL pública de la app), `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Agrega `DATABASE_URL` si usas Drizzle. Inicia con `docker compose --env-file env.production up -d --build`.
 
-Si en Supabase está activo "Confirm email" (Authentication → Sign In / Providers), el usuario debe confirmar su correo antes de entrar.
+El servicio `git-sync` revisa `origin/main` cada minuto y reconstruye la app cuando encuentra un commit nuevo. Necesita un remoto Git por SSH, `/srv/.ssh/id_ed25519`, `/srv/.ssh/known_hosts` y acceso a `/var/run/docker.sock`. `env.production` no se debe subir a Git.
 
-### Correos de autenticación
+## Activación y recuperación por correo
 
-En `env.production`, define `SITE_URL` con la URL pública de esta app. En Supabase, configura esa dirección como Site URL y agrega estas dos URLs exactas a Redirect URLs:
+El código usa Supabase Auth para registro, activación y restablecimiento. Para probar el envío a direcciones externas, configura un SMTP personalizado en Supabase Auth. En sus ajustes de SMTP, establece el correo remitente autorizado y el nombre **RD Conecta**. El contenedor no necesita credenciales SMTP.
+
+Define `SITE_URL` en `env.production` y en Supabase Auth usa esa URL como Site URL. Agrega estas URLs exactas en Redirect URLs:
 
 - `${SITE_URL}/auth/confirm?flow=signup`
 - `${SITE_URL}/auth/confirm?flow=recovery`
 
-Configura un SMTP personalizado en Supabase Auth para que los correos de activación y recuperación lleguen a usuarios externos. Mantén `{{ .ConfirmationURL }}` en las plantillas para que Supabase aplique el redirect configurado. La app solicita y valida los enlaces con Supabase Auth; el contenedor no necesita credenciales SMTP.
+En Supabase Dashboard, abre Authentication → Email Templates. Copia `supabase/templates/confirmation.html` en la plantilla Confirm signup y usa el asunto `Confirma tu cuenta de RD Conecta`. Copia `supabase/templates/recovery.html` en Reset password y usa `Restablece tu contraseña de RD Conecta`. Mantén `{{ .ConfirmationURL }}` en los botones y desactiva el seguimiento de clics del proveedor para que no reescriba los enlaces.
 
-### Correos de autenticación
-
-Configura `SITE_URL` en `env.production` con la URL pública de la app. En la configuración de URL de Supabase, usa esa URL como sitio y permite `${SITE_URL}/auth/confirm` como redirect. Para enviar correos a usuarios reales, configura un servidor SMTP personalizado en Supabase Auth. La app usa Supabase Auth para enviar la confirmación y la recuperación; no requiere credenciales SMTP en el contenedor.
+La configuración del remitente y las plantillas se guarda en Supabase Dashboard; los archivos del repositorio sirven como fuente para copiarlas.
 
 ## Flujo de trabajo
 
-Nada va directo a `main`: rama por trabajo y Pull Request.
+Nada va directamente a `main`: trabaja en una rama y abre un Pull Request.
