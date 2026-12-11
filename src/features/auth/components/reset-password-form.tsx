@@ -1,6 +1,7 @@
 import { KeyRound } from "lucide-react";
 import { updatePassword } from "../actions";
 import { messageFor } from "@/lib/messages";
+import { ToastNotice } from "@/components/toast-notice";
 
 type ResetPasswordFormProps = {
   error?: string | string[];
@@ -21,9 +22,11 @@ export function ResetPasswordForm({ error }: ResetPasswordFormProps) {
       </div>
 
       {error && (
-        <p role="alert" className="alert-error">
-          {messageFor(error)}
-        </p>
+        <ToastNotice
+          variant="error"
+          title="No se pudo actualizar la contraseña"
+          description={messageFor(error) ?? "Revisa los datos e inténtalo de nuevo."}
+        />
       )}
 
       <form action={updatePassword} className="flex flex-col gap-4">

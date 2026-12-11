@@ -2,6 +2,7 @@ import Link from "next/link";
 import { UserPlus } from "lucide-react";
 import { signUp } from "../actions";
 import { messageFor } from "@/lib/messages";
+import { ToastNotice } from "@/components/toast-notice";
 
 type RegisterFormProps = {
   error?: string | string[];
@@ -22,9 +23,11 @@ export function RegisterForm({ error }: RegisterFormProps) {
       </div>
 
       {error && (
-        <p role="alert" className="alert-error">
-          {messageFor(error)}
-        </p>
+        <ToastNotice
+          variant="error"
+          title="No se pudo crear la cuenta"
+          description={messageFor(error) ?? "Revisa los datos e inténtalo de nuevo."}
+        />
       )}
 
       <form action={signUp} className="flex flex-col gap-4">

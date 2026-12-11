@@ -2,6 +2,7 @@ import Link from "next/link";
 import { KeyRound, ArrowLeft } from "lucide-react";
 import { requestPasswordReset } from "../actions";
 import { messageFor } from "@/lib/messages";
+import { ToastNotice } from "@/components/toast-notice";
 
 type ForgotPasswordFormProps = {
   error?: string | string[];
@@ -22,9 +23,11 @@ export function ForgotPasswordForm({ error }: ForgotPasswordFormProps) {
       </div>
 
       {error && (
-        <p role="alert" className="alert-error">
-          {messageFor(error)}
-        </p>
+        <ToastNotice
+          variant="error"
+          title="No se pudo enviar el enlace"
+          description={messageFor(error) ?? "Revisa el correo e inténtalo de nuevo."}
+        />
       )}
 
       <form action={requestPasswordReset} className="flex flex-col gap-4">

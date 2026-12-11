@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { signIn } from "../actions";
 import { messageFor } from "@/lib/messages";
+import { ToastNotice } from "@/components/toast-notice";
 
 type LoginFormProps = {
   error?: string | string[];
@@ -23,14 +24,18 @@ export function LoginForm({ error, message }: LoginFormProps) {
       </div>
 
       {message && (
-        <p role="status" className="alert-success">
-          {messageFor(message)}
-        </p>
+        <ToastNotice
+          variant="success"
+          title="Operación completada"
+          description={messageFor(message) ?? "La operación se completó correctamente."}
+        />
       )}
       {error && (
-        <p role="alert" className="alert-error">
-          {messageFor(error)}
-        </p>
+        <ToastNotice
+          variant="error"
+          title="No se pudo iniciar sesión"
+          description={messageFor(error) ?? "Revisa tus datos e inténtalo de nuevo."}
+        />
       )}
 
       <form action={signIn} className="flex flex-col gap-4">
