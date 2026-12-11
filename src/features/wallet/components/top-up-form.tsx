@@ -1,12 +1,13 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useActionState, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowLeft, CircleDollarSign, Wallet } from "lucide-react";
 import { topUp } from "../actions";
 import { messageFor } from "@/lib/messages";
 import type { TransactionReceipt } from "@/features/history/queries";
+import type { TransportService } from "@/features/metro/services";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
 import { ToastNotice } from "@/components/toast-notice";
 
@@ -14,18 +15,19 @@ type TopUpFormProps = {
   balance: number | null;
   error?: string | string[];
   receipt: TransactionReceipt | null;
+  transportService?: TransportService;
 };
 
 const QUICK_AMOUNTS = [100, 200, 500, 1000];
 const money = new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" });
 
 // HU05: experiencia guiada de recarga para la billetera de demostración.
-export function TopUpForm({ balance, error, receipt }: TopUpFormProps) {
+export function TopUpForm({ balance, error, receipt, transportService }: TopUpFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
   const [amount, setAmount] = useState("200");
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [, submitTopUp, isSubmitting] = useActionState(topUp, null);
   const completedTopUp = receipt?.type === "top_up" ? receipt : null;
   const numericAmount = Number(amount);
   const estimatedBalance = balance === null || !Number.isFinite(numericAmount)
@@ -33,14 +35,16 @@ export function TopUpForm({ balance, error, receipt }: TopUpFormProps) {
     : balance + numericAmount;
 
   function guardSubmit(event: FormEvent<HTMLFormElement>) {
-    if (confirmed.current) return;
+    if (confirmed.current) {
+      confirmed.current = false;
+      return;
+    }
     event.preventDefault();
     setConfirmOpen(true);
   }
 
   function confirmTopUp() {
     confirmed.current = true;
-    setIsSubmitting(true);
     setConfirmOpen(false);
     formRef.current?.requestSubmit();
   }
@@ -95,7 +99,8 @@ export function TopUpForm({ balance, error, receipt }: TopUpFormProps) {
         />
       )}
 
-      <form ref={formRef} action={topUp} onSubmit={guardSubmit} className="space-y-5">
+      <form ref={formRef} action={submitTopUp} onSubmit={guardSubmit} className="space-y-5">
+        {transportService && <input type="hidden" name="transport" value={transportService} />}
         <fieldset className="space-y-2.5">
           <legend className="text-sm font-medium">Selecciona un monto</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">

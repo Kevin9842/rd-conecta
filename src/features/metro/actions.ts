@@ -2,11 +2,12 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isTransportService } from "./services";
 
 // HU06 + HU07: atomic public transport payment and transaction history entry.
 export async function payPublicTransport(formData: FormData) {
-  const service = String(formData.get("service") ?? "");
-  if (!["metro_line_1", "metro_line_2", "omsa", "teleferico"].includes(service)) {
+  const service = formData.get("service");
+  if (!isTransportService(service)) {
     redirect("/metro?error=transaction_failed");
   }
 
@@ -16,7 +17,7 @@ export async function payPublicTransport(formData: FormData) {
 
   if (error) {
     if (error.message.includes("insufficient_balance")) {
-      redirect("/metro?error=insufficient_balance");
+      redirect(`/metro?error=insufficient_balance&service=${service}`);
     }
     if (error.code === "PGRST202" || error.message.includes("Could not find the function")) {
       redirect("/metro?error=migration_pending");

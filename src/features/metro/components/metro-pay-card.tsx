@@ -5,6 +5,7 @@ import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowLeft, BusFront, CableCar, TrainFront, Wallet } from "lucide-react";
 import { payPublicTransport } from "../actions";
+import type { TransportService } from "../services";
 import { messageFor } from "@/lib/messages";
 import type { TransactionReceipt } from "@/features/history/queries";
 import { ConfirmationDialog } from "@/components/confirmation-dialog";
@@ -14,6 +15,7 @@ type MetroPayCardProps = {
   balance: number | null;
   error?: string | string[];
   receipt: TransactionReceipt | null;
+  initialService?: TransportService;
 };
 
 const FARE = 35;
@@ -27,10 +29,10 @@ const SERVICES = [
 const money = new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" });
 
 // HU06 + HU07: pago de Metro, OMSA y Teleférico desde una sola billetera.
-export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
+export function MetroPayCard({ balance, error, receipt, initialService = "metro_line_1" }: MetroPayCardProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const confirmed = useRef(false);
-  const [service, setService] = useState<(typeof SERVICES)[number]["id"]>("metro_line_1");
+  const [service, setService] = useState<TransportService>(initialService);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const hasEnough = balance !== null && balance >= FARE;
@@ -38,6 +40,7 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
   const blockedPaymentLabel = balance === null ? "Saldo no disponible" : "Saldo insuficiente";
   const selectedService = SERVICES.find((item) => item.id === service)!;
   const estimatedBalance = balance === null ? null : balance - FARE;
+  const isTopUpReceipt = receipt?.type === "top_up";
 
   function guardSubmit(event: FormEvent<HTMLFormElement>) {
     if (confirmed.current) return;
@@ -82,11 +85,11 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
         </p>
       </div>
 
-      {receipt && receipt.type !== "top_up" && (
+      {receipt && (
         <ToastNotice
           variant="success"
-          title="Pago realizado"
-          description={`${receipt.description ?? "Pago de transporte"} · ${money.format(receipt.amount)}`}
+          title={isTopUpReceipt ? "Recarga completada" : "Pago realizado"}
+          description={`${receipt.description ?? (isTopUpReceipt ? "Recarga de billetera" : "Pago de transporte")} · ${money.format(receipt.amount)}`}
         >
           Nuevo saldo: {receipt.balanceAfter === null
             ? balance === null ? "No disponible" : money.format(balance)
@@ -165,7 +168,7 @@ export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
           {isSubmitting ? "Procesando…" : hasEnough ? "Revisar pago" : blockedPaymentLabel}
         </motion.button>
         {needsTopUp && (
-          <Link href="/top-up" className="button-tonal min-h-11 w-full">
+          <Link href={{ pathname: "/top-up", query: { transport: service } }} className="button-tonal min-h-11 w-full">
             <Wallet className="h-4 w-4" aria-hidden="true" />
             Recargar billetera
           </Link>
