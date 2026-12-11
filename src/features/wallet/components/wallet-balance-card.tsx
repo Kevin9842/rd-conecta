@@ -26,9 +26,20 @@ export function WalletBalanceCard({ balance, identityLinked }: WalletBalanceCard
 
       <div className="mt-5 space-y-1">
         <h2 className="text-xs font-medium text-[#d3e3fd]">Saldo disponible</h2>
-        <p className="display-title text-3xl sm:text-4xl font-bold tabular-nums">
-          {balance === null ? "No disponible" : money.format(balance)}
-        </p>
+        {balance === null ? (
+          <div className="space-y-3">
+            <p className="text-sm">No se pudo consultar el saldo.</p>
+            <form action="/" method="get">
+              <button className="button-tonal" type="submit">
+                Reintentar
+              </button>
+            </form>
+          </div>
+        ) : (
+          <p className="display-title text-3xl sm:text-4xl font-bold tabular-nums">
+            {money.format(balance)}
+          </p>
+        )}
       </div>
     </section>
   );
