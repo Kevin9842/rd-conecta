@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CheckCircle2, CircleAlert, X } from "lucide-react";
 
@@ -12,16 +13,20 @@ type ToastNoticeProps = {
 };
 
 export function ToastNotice({ variant, title, description, children }: ToastNoticeProps) {
+  const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(true);
   const reducedMotion = useReducedMotion();
   const isSuccess = variant === "success";
 
   useEffect(() => {
+    setMounted(true);
     const timer = window.setTimeout(() => setVisible(false), isSuccess ? 7000 : 10000);
     return () => window.clearTimeout(timer);
   }, [isSuccess]);
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {visible && (
         <motion.div
@@ -63,6 +68,7 @@ export function ToastNotice({ variant, title, description, children }: ToastNoti
           </section>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
