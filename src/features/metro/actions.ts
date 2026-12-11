@@ -3,12 +3,16 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
-// HU06: Pago del Metro (tarifa RD$ 35.00). Descuento atómico y registro en historial.
-export async function payMetro(formData: FormData) {
-  const line = String(formData.get("line") ?? "Línea 1").trim() || "Línea 1";
+// HU06 + HU07: atomic public transport payment and transaction history entry.
+export async function payPublicTransport(formData: FormData) {
+  const service = String(formData.get("service") ?? "");
+  if (!["metro_line_1", "metro_line_2", "omsa", "teleferico"].includes(service)) {
+    redirect("/metro?error=transaction_failed");
+  }
+
   const supabase = await createClient();
 
-  const { data: newBalance, error } = await supabase.rpc("pay_metro", { p_line: line });
+  const { data, error } = await supabase.rpc("pay_public_transport", { p_service: service });
 
   if (error) {
     if (error.message.includes("insufficient_balance")) {
@@ -17,14 +21,15 @@ export async function payMetro(formData: FormData) {
     if (error.code === "PGRST202" || error.message.includes("Could not find the function")) {
       redirect("/metro?error=migration_pending");
     }
-    redirect("/metro?error=unknown");
+    redirect("/metro?error=transaction_failed");
   }
 
-  const params = new URLSearchParams({
-    message: "metro_paid_ok",
-    line,
-    balance: String(newBalance ?? ""),
-  });
-  redirect(`/metro?${params.toString()}`);
+  const receiptId = Number(
+    typeof data === "object" && data !== null && "transaction_id" in data
+      ? data.transaction_id
+      : NaN,
+  );
+  if (!Number.isSafeInteger(receiptId) || receiptId <= 0) redirect("/metro?error=transaction_failed");
+  redirect(`/metro?receipt=${receiptId}`);
 }
 

@@ -2,7 +2,7 @@ import { relations, sql } from "drizzle-orm";
 import { bigint, check, numeric, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { authUsers } from "@/features/auth/models";
 
-export const TRANSACTION_TYPES = ["top_up", "metro_payment"] as const;
+export const TRANSACTION_TYPES = ["top_up", "metro_payment", "omsa_payment", "cable_car_payment"] as const;
 export type TransactionType = (typeof TRANSACTION_TYPES)[number];
 
 // HU04: Billetera del ciudadano (1:1 con auth.users).
@@ -28,6 +28,7 @@ export const transactions = pgTable(
     type: text("type", { enum: TRANSACTION_TYPES }).notNull(),
     amount: numeric("amount", { precision: 10, scale: 2 }).notNull(),
     description: text("description"),
+    balanceAfter: numeric("balance_after", { precision: 10, scale: 2 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [check("transactions_amount_positive", sql`${table.amount} > 0`)],

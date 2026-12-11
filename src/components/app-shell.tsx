@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, IdCard, LogOut, PlusCircle, Receipt, TrainFront } from "lucide-react";
+import { BusFront, Home, IdCard, LogOut, PlusCircle, Receipt } from "lucide-react";
 import { signOut } from "@/features/auth/actions";
 
 const NAV_ITEMS = [
   { href: "/", label: "Inicio", icon: Home },
   { href: "/top-up", label: "Recargar", icon: PlusCircle },
-  { href: "/metro", label: "Metro", icon: TrainFront },
+  { href: "/metro", label: "Transporte", icon: BusFront },
   { href: "/history", label: "Historial", icon: Receipt },
   { href: "/identity", label: "Cédula", icon: IdCard },
 ] as const;
