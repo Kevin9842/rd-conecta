@@ -41,12 +41,27 @@ export function ToastNotice({ variant, title, description, children }: ToastNoti
           animate={{ opacity: 1, y: 0 }}
           exit={reducedMotion ? { opacity: 0 } : { opacity: 0, y: 12 }}
           transition={{ type: "spring", bounce: 0, duration: 0.28 }}
-          className="pointer-events-none fixed inset-0 z-50 grid place-items-center p-4"
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "1rem",
+            pointerEvents: "none",
+          }}
         >
           <section
             role={isSuccess ? "status" : "alert"}
             aria-live={isSuccess ? "polite" : "assertive"}
-            className={`pointer-events-auto w-full max-w-md rounded-2xl border bg-white p-4 shadow-xl dark:bg-[#1a1d24] ${
+            style={{
+              width: "min(28rem, calc(100vw - 2rem))",
+              maxHeight: "calc(100vh - 2rem)",
+              overflowY: "auto",
+              pointerEvents: "auto",
+            }}
+            className={`rounded-2xl border bg-white p-4 shadow-xl dark:bg-[#1a1d24] ${
               isSuccess
                 ? "border-emerald-500/30 dark:border-emerald-500/30"
                 : "border-red-500/30 dark:border-red-500/30"
