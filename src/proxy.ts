@@ -3,6 +3,10 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PUBLIC_PATHS = ["/login", "/register", "/forgot-password", "/auth/confirm"];
 
+function publicBaseUrl(request: NextRequest) {
+  return process.env.SITE_URL?.trim() || request.nextUrl.origin;
+}
+
 // Refreshes the Supabase session on every request and sends guests to /login.
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -29,13 +33,13 @@ export async function proxy(request: NextRequest) {
   const isPublic = PUBLIC_PATHS.includes(request.nextUrl.pathname);
 
   if (!data?.claims && !isPublic) {
-    const loginUrl = new URL("/login", request.url);
+    const loginUrl = new URL("/login", publicBaseUrl(request));
     const message = request.nextUrl.searchParams.get("message");
     if (message) loginUrl.searchParams.set("message", message);
     return NextResponse.redirect(loginUrl);
   }
   if (data?.claims && isPublic && request.nextUrl.pathname !== "/auth/confirm") {
-    const homeUrl = new URL("/", request.url);
+    const homeUrl = new URL("/", publicBaseUrl(request));
     const message = request.nextUrl.searchParams.get("message");
     if (message) homeUrl.searchParams.set("message", message);
     return NextResponse.redirect(homeUrl);
