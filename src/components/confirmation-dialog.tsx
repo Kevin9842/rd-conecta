@@ -42,6 +42,20 @@ export function ConfirmationDialog({
       aria-labelledby={titleId}
       aria-describedby={`${descriptionId} ${detailsId}`}
       className="confirmation-dialog"
+      style={{
+        position: "fixed",
+        inset: 0,
+        margin: "auto",
+        width: "min(32rem, calc(100% - 2rem))",
+        maxWidth: "none",
+        height: "fit-content",
+        maxHeight: "calc(100dvh - 2rem)",
+        padding: 0,
+        overflowY: "auto",
+        color: "inherit",
+        background: "transparent",
+        border: 0,
+      }}
       onClose={onCancel}
       onCancel={(event) => {
         event.preventDefault();

@@ -32,10 +32,15 @@ body {
 }
 
 .confirmation-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   width: min(32rem, calc(100% - 2rem));
   max-width: none;
+  height: fit-content;
+  max-height: calc(100dvh - 2rem);
   padding: 0;
-  overflow: visible;
+  overflow-y: auto;
   color: var(--foreground);
   background: transparent;
   border: 0;
