@@ -29,10 +29,16 @@ export async function proxy(request: NextRequest) {
   const isPublic = PUBLIC_PATHS.includes(request.nextUrl.pathname);
 
   if (!data?.claims && !isPublic) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    const loginUrl = new URL("/login", request.url);
+    const message = request.nextUrl.searchParams.get("message");
+    if (message) loginUrl.searchParams.set("message", message);
+    return NextResponse.redirect(loginUrl);
   }
-  if (data?.claims && isPublic) {
-    return NextResponse.redirect(new URL("/", request.url));
+  if (data?.claims && isPublic && request.nextUrl.pathname !== "/auth/confirm") {
+    const homeUrl = new URL("/", request.url);
+    const message = request.nextUrl.searchParams.get("message");
+    if (message) homeUrl.searchParams.set("message", message);
+    return NextResponse.redirect(homeUrl);
   }
   return response;
 }
