@@ -7,7 +7,7 @@ import { MESSAGES } from "@/lib/messages";
 const knownCode = (code?: string) => (code && code in MESSAGES ? code : "unknown");
 const field = (formData: FormData, name: string) => String(formData.get(name) ?? "").trim();
 
-// HU01
+// HU01: Registro de usuario
 export async function signUp(formData: FormData) {
   const fullName = field(formData, "fullName");
   const email = field(formData, "email");
@@ -25,7 +25,7 @@ export async function signUp(formData: FormData) {
   redirect(data.session ? "/" : "/login?message=check_email");
 }
 
-// HU02
+// HU02: Inicio de sesión
 export async function signIn(formData: FormData) {
   const email = field(formData, "email");
   const password = String(formData.get("password") ?? "");
@@ -43,15 +43,3 @@ export async function signOut() {
   redirect("/login");
 }
 
-// HU05: simulated top-up, the amount is validated again inside the top_up() SQL function.
-export async function topUp(formData: FormData) {
-  const amount = Number(formData.get("amount"));
-  if (!Number.isFinite(amount) || amount <= 0 || amount > 10000) {
-    redirect("/top-up?error=invalid_amount");
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("top_up", { p_amount: amount });
-  if (error) redirect(`/top-up?error=${error.message === "invalid_amount" ? "invalid_amount" : "unknown"}`);
-  redirect("/?message=top_up_ok");
-}
