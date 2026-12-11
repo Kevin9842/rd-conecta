@@ -23,7 +23,7 @@ while true; do
 
     if [ "${DEPLOYED_COMMIT}" != "${TARGET_COMMIT}" ]; then
       echo "Reconstruyendo y desplegando la aplicación..."
-      if docker compose --env-file /app/env.production -f /app/docker-compose.yml up -d --build app; then
+      if docker compose -p rd-conecta --env-file /app/env.production -f /app/docker-compose.yml up -d --build app; then
         printf '%s' "${TARGET_COMMIT}" > "${DEPLOYED_FILE}"
       else
         echo "Falló el despliegue; se volverá a intentar en ${INTERVAL}s." >&2

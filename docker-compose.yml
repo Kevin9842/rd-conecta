@@ -1,3 +1,5 @@
+name: rd-conecta
+
 services:
   app:
     build:
