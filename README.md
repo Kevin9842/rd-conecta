@@ -1,10 +1,10 @@
 ﻿# RD Conecta
 
-MVP: el ciudadano crea su cuenta, consulta su saldo, recarga y paga el Metro.
+MVP: el ciudadano crea su cuenta, consulta su saldo, recarga y paga el Metro, OMSA o el Teleférico.
 
 ## Puesta en marcha
 
-1. En Supabase, ejecuta las migraciones de `supabase/migrations`.
+1. En Supabase, ejecuta en orden las migraciones de `supabase/migrations` (incluida `003_transport_and_transaction_notices.sql` para los pagos de OMSA/Teleférico y sus comprobantes dentro de la app).
 2. Crea `.env.local` con `NEXT_PUBLIC_SUPABASE_URL` y `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` desde la configuración API de Supabase.
 3. Ejecuta `npm install` y `npm run dev` para abrir http://localhost:3000.
 

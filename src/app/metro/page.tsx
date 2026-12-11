@@ -1,13 +1,15 @@
 import { AppShell } from "@/components/app-shell";
 import { MetroPayCard } from "@/features/metro";
 import { getWalletOverview } from "@/features/wallet";
+import { getTransactionReceipt } from "@/features/history";
 
-// HU06: Pago del Metro
+// HU06 + HU07: pagos de transporte público.
 export default async function MetroPage({ searchParams }: PageProps<"/metro">) {
-  const [{ error, message, line, balance: newBalance }, wallet] = await Promise.all([
+  const [{ error, receipt: receiptId }, wallet] = await Promise.all([
     searchParams,
     getWalletOverview(),
   ]);
+  const receipt = await getTransactionReceipt(receiptId);
 
   return (
     <AppShell>
@@ -15,9 +17,7 @@ export default async function MetroPage({ searchParams }: PageProps<"/metro">) {
         <MetroPayCard
           balance={wallet.balance}
           error={error}
-          message={message}
-          paidLine={line}
-          newBalance={newBalance}
+          receipt={receipt}
         />
       </div>
     </AppShell>

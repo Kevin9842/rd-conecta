@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowDownLeft, BadgeCheck, IdCard, PlusCircle, Receipt, TrainFront } from "lucide-react";
+import { ArrowDownLeft, BadgeCheck, BusFront, IdCard, PlusCircle, Receipt, TrainFront } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import { getTransactionHistory } from "@/features/history";
 import { getIdentityStatus } from "@/features/identity";
@@ -57,9 +57,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
                 className="tactile surface-card flex flex-col items-start gap-2.5 p-4 hover:bg-[#f0f4f9] dark:hover:bg-[#232730]"
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#d3e3fd] text-[#041e49] dark:bg-[#004a77] dark:text-[#c2e7ff]">
-                  <TrainFront className="h-5 w-5" />
+                  <BusFront className="h-5 w-5" />
                 </span>
-                <span className="text-sm font-medium">Pagar Metro</span>
+                <span className="text-sm font-medium">Transporte público</span>
               </Link>
 
               <Link

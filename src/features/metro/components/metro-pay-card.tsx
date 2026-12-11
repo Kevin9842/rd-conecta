@@ -3,45 +3,39 @@
 import { useState } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowLeft, CheckCircle2, TrainFront, Wallet } from "lucide-react";
-import { payMetro } from "../actions";
+import { ArrowLeft, BusFront, CableCar, CheckCircle2, TrainFront, Wallet } from "lucide-react";
+import { payPublicTransport } from "../actions";
 import { messageFor } from "@/lib/messages";
+import type { TransactionReceipt } from "@/features/history/queries";
 
 type MetroPayCardProps = {
   balance: number | null;
   error?: string | string[];
-  message?: string | string[];
-  paidLine?: string | string[];
-  newBalance?: string | string[];
+  receipt: TransactionReceipt | null;
 };
 
-const METRO_FARE = 35;
-const LINES = [
-  { id: "Línea 1", subtitle: "Mamá Tingó ↔ Centro de los Héroes" },
-  { id: "Línea 2", subtitle: "María Montez ↔ Concepción Bona" },
-  { id: "Teleférico", subtitle: "Gualey ↔ Charles de Gaulle" },
+const FARE = 35;
+const SERVICES = [
+  { id: "metro_line_1", label: "Metro · Línea 1", detail: "Mamá Tingó ↔ Centro de los Héroes", icon: TrainFront },
+  { id: "metro_line_2", label: "Metro · Línea 2", detail: "María Montez ↔ Concepción Bona", icon: TrainFront },
+  { id: "omsa", label: "OMSA", detail: "Pago de pasaje con tu billetera RD Conecta", icon: BusFront },
+  { id: "teleferico", label: "Teleférico", detail: "Pago de pasaje con tu billetera RD Conecta", icon: CableCar },
 ] as const;
 
 const money = new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP" });
 
-// HU06: Pago del Metro con feedback físico e inmediato.
-export function MetroPayCard({
-  balance,
-  error,
-  message,
-  paidLine,
-  newBalance,
-}: MetroPayCardProps) {
-  const [line, setLine] = useState<string>("Línea 1");
-  const hasEnough = balance !== null && balance >= METRO_FARE;
-  const paidOk = message === "metro_paid_ok";
+// HU06 + HU07: pago de Metro, OMSA y Teleférico desde una sola billetera.
+export function MetroPayCard({ balance, error, receipt }: MetroPayCardProps) {
+  const [service, setService] = useState<(typeof SERVICES)[number]["id"]>("metro_line_1");
+  const hasEnough = balance !== null && balance >= FARE;
+  const selectedService = SERVICES.find((item) => item.id === service)!;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", bounce: 0, duration: 0.35 }}
-      className="surface-card p-6 space-y-5"
+      className="surface-card space-y-6 p-5 sm:p-7"
     >
       <div className="flex items-center justify-between">
         <Link
@@ -57,110 +51,123 @@ export function MetroPayCard({
       </div>
 
       <div className="space-y-1.5">
-        <div className="inline-flex h-10 w-10 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
-          <TrainFront className="h-5 w-5" />
+        <div className="inline-flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+          <BusFront className="h-5 w-5" />
         </div>
-        <h1 className="display-title text-2xl font-semibold">Pagar el Metro</h1>
+        <h1 className="display-title text-2xl font-semibold">Pagar transporte público</h1>
         <p className="text-sm text-zinc-500 dark:text-zinc-400">
-          Selecciona tu línea y confirma el pasaje único de {money.format(METRO_FARE)}.
+          Elige un servicio y paga el pasaje con el saldo de tu billetera.
         </p>
       </div>
 
-      {paidOk && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.96 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ type: "spring", bounce: 0, duration: 0.35 }}
+      {receipt && receipt.type !== "top_up" && (
+        <motion.section
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
           role="status"
-          className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4 space-y-1.5"
+          aria-live="polite"
+          className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4"
         >
-          <div className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
-            <CheckCircle2 className="h-5 w-5" />
-            <span>{messageFor(message)}</span>
+          <div className="flex items-start gap-3">
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
+            <div className="min-w-0 space-y-1">
+              <h2 className="font-semibold text-emerald-800 dark:text-emerald-200">
+                Pago realizado
+              </h2>
+              <p className="text-sm text-emerald-900/90 dark:text-emerald-100/90">
+                {receipt.description ?? "Pago de transporte"} · {money.format(receipt.amount)}
+              </p>
+              <p className="text-xs text-zinc-600 dark:text-zinc-300">
+                Nuevo saldo: <strong className="tabular-nums">
+                  {receipt.balanceAfter === null
+                    ? balance === null ? "No disponible" : money.format(balance)
+                    : money.format(receipt.balanceAfter)}
+                </strong>
+                <span className="ml-2 text-zinc-500 dark:text-zinc-400">Comprobante #{receipt.id}</span>
+              </p>
+            </div>
           </div>
-          <p className="text-xs text-zinc-600 dark:text-zinc-300">
-            Servicio: <strong>{typeof paidLine === "string" ? paidLine : "Metro"}</strong> · Nuevo saldo:{" "}
-            <strong className="tabular-nums">
-              {typeof newBalance === "string" && newBalance !== ""
-                ? money.format(Number(newBalance))
-                : balance !== null
-                  ? money.format(balance)
-                  : "—"}
-            </strong>
-          </p>
-        </motion.div>
+        </motion.section>
       )}
 
       {error && (
-        <div role="alert" className="alert-error space-y-2">
+        <div role="alert" aria-live="assertive" className="alert-error space-y-2">
           <p>{messageFor(error)}</p>
           {error === "insufficient_balance" && (
             <Link
               href="/top-up"
-              className="inline-flex items-center gap-1.5 font-semibold underline"
+              className="tactile inline-flex items-center gap-1.5 font-semibold underline"
             >
               <Wallet className="h-3.5 w-3.5" />
-              Ir a recargar billetera
+              Recargar billetera
             </Link>
           )}
         </div>
       )}
 
-      <div className="flex items-center justify-between rounded-2xl bg-zinc-100/80 px-4 py-3 dark:bg-zinc-800/60">
-        <div>
+      <div className="grid grid-cols-2 gap-3">
+        <div className="surface-tonal p-4">
           <p className="text-xs text-zinc-500 dark:text-zinc-400">Saldo disponible</p>
-          <p className="text-lg font-bold tabular-nums">
+          <p className="mt-1 text-lg font-bold tabular-nums">
             {balance === null ? "No disponible" : money.format(balance)}
           </p>
         </div>
-        <div className="text-right">
-          <p className="text-xs text-zinc-500 dark:text-zinc-400">Tarifa pasaje</p>
-          <p className="text-lg font-bold tabular-nums text-blue-600 dark:text-blue-400">
-            {money.format(METRO_FARE)}
+        <div className="surface-tonal p-4">
+          <p className="text-xs text-zinc-500 dark:text-zinc-400">Pasaje</p>
+          <p className="mt-1 text-lg font-bold tabular-nums text-blue-600 dark:text-blue-400">
+            {money.format(FARE)}
           </p>
         </div>
       </div>
 
-      <form action={payMetro} className="flex flex-col gap-4">
-        <input type="hidden" name="line" value={line} />
-
-        <div className="space-y-2">
-          <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            Servicio disponible
-          </span>
-          <div className="grid gap-2">
-            {LINES.map((item) => {
-              const selected = line === item.id;
+      <form action={payPublicTransport} className="space-y-4">
+        <input type="hidden" name="service" value={service} />
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-sm font-medium">Selecciona el servicio</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {SERVICES.map(({ id, label, detail, icon: Icon }) => {
+              const selected = service === id;
               return (
                 <motion.button
-                  key={item.id}
+                  key={id}
                   type="button"
-                  whileTap={{ scale: 0.98 }}
+                  whileTap={{ scale: 0.985 }}
                   transition={{ type: "spring", bounce: 0, duration: 0.2 }}
-                  onClick={() => setLine(item.id)}
-                  className={`flex flex-col rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                  onClick={() => setService(id)}
+                  aria-pressed={selected}
+                  className={`tactile flex min-h-20 items-start gap-3 rounded-2xl border p-3.5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
                     selected
-                      ? "border-blue-600 bg-blue-500/10 text-blue-700 dark:text-blue-300"
-                      : "border-zinc-200 bg-white/50 text-zinc-700 hover:bg-zinc-100/70 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-300"
+                      ? "border-blue-600 bg-blue-500/10 text-blue-800 dark:border-blue-400 dark:text-blue-200"
+                      : "border-zinc-200 bg-white/50 text-zinc-700 hover:bg-zinc-100/70 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-300 dark:hover:bg-zinc-800"
                   }`}
                 >
-                  <span className="text-sm font-semibold">{item.id}</span>
-                  <span className="text-xs opacity-75">{item.subtitle}</span>
+                  <span className={`mt-0.5 rounded-xl p-2 ${selected ? "bg-blue-500/10" : "bg-zinc-100 dark:bg-zinc-800"}`}>
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold">{label}</span>
+                    <span className="mt-0.5 block text-xs opacity-75">{detail}</span>
+                  </span>
                 </motion.button>
               );
             })}
           </div>
+        </fieldset>
+
+        <div className="flex items-center justify-between rounded-xl border border-zinc-200 px-4 py-3 text-sm dark:border-zinc-800">
+          <span className="text-zinc-600 dark:text-zinc-400">{selectedService.label}</span>
+          <span className="font-semibold tabular-nums">{money.format(FARE)}</span>
         </div>
 
         <motion.button
-          whileTap={{ scale: 0.97 }}
+          whileTap={{ scale: 0.98 }}
           transition={{ type: "spring", bounce: 0, duration: 0.2 }}
           className="button"
+          disabled={!hasEnough}
         >
-          {hasEnough ? `Pagar ${money.format(METRO_FARE)}` : "Intentar pago"}
+          {hasEnough ? `Pagar ${money.format(FARE)}` : "Intentar pago"}
         </motion.button>
       </form>
     </motion.div>
   );
 }
-

@@ -53,7 +53,7 @@ export function HistoryList({ items }: HistoryListProps) {
             No existen movimientos registrados
           </p>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Tus recargas y viajes en el Metro aparecerán aquí.
+            Tus recargas y pagos de transporte aparecerán aquí.
           </p>
         </div>
       ) : (
@@ -92,7 +92,7 @@ export function HistoryList({ items }: HistoryListProps) {
                     </div>
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold">
-                        {isTopUp ? "Recarga de billetera" : item.description || "Pago del Metro"}
+                        {isTopUp ? "Recarga de billetera" : item.description || "Pago de transporte"}
                       </p>
                       <p className="text-xs text-zinc-500 dark:text-zinc-400">
                         {date.toLocaleDateString("es-DO", {
