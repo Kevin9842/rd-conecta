@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BusFront, Home, IdCard, LogOut, PlusCircle, Receipt } from "lucide-react";
-import { signOut } from "@/features/auth/actions";
+import { BusFront, Home, IdCard, PlusCircle, Receipt } from "lucide-react";
+import { SignOutControl } from "@/components/sign-out-control";
 
 const NAV_ITEMS = [
   { href: "/", label: "Inicio", icon: Home },
@@ -52,15 +52,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
         </div>
 
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="tactile flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium text-[#444746] hover:bg-[#f0f4f9] dark:text-[#c4c7c5] dark:hover:bg-[#232730]"
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-            <span>Cerrar sesión</span>
-          </button>
-        </form>
+        <SignOutControl variant="sidebar" />
       </aside>
 
       {/* Top App Bar para Mobile */}
@@ -71,15 +63,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </span>
           <span className="text-base font-semibold">RD Conecta</span>
         </Link>
-        <form action={signOut}>
-          <button
-            type="submit"
-            className="tactile inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium text-[#444746] hover:bg-[#f0f4f9] dark:text-[#c4c7c5] dark:hover:bg-[#232730]"
-          >
-            <LogOut className="h-3.5 w-3.5" />
-            Salir
-          </button>
-        </form>
+        <SignOutControl variant="mobile" />
       </header>
 
       {/* Contenido principal responsive */}

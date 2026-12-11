@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowLeft, CheckCircle2, CircleDollarSign, Wallet } from "lucide-react";
+import { ArrowLeft, CircleDollarSign, Wallet } from "lucide-react";
 import { topUp } from "../actions";
 import { messageFor } from "@/lib/messages";
 import type { TransactionReceipt } from "@/features/history/queries";
+import { ConfirmationDialog } from "@/components/confirmation-dialog";
+import { ToastNotice } from "@/components/toast-notice";
 
 type TopUpFormProps = {
   balance: number | null;
@@ -19,9 +21,29 @@ const money = new Intl.NumberFormat("es-DO", { style: "currency", currency: "DOP
 
 // HU05: experiencia guiada de recarga para la billetera de demostración.
 export function TopUpForm({ balance, error, receipt }: TopUpFormProps) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const confirmed = useRef(false);
   const [amount, setAmount] = useState("200");
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const completedTopUp = receipt?.type === "top_up" ? receipt : null;
   const numericAmount = Number(amount);
+  const estimatedBalance = balance === null || !Number.isFinite(numericAmount)
+    ? null
+    : balance + numericAmount;
+
+  function guardSubmit(event: FormEvent<HTMLFormElement>) {
+    if (confirmed.current) return;
+    event.preventDefault();
+    setConfirmOpen(true);
+  }
+
+  function confirmTopUp() {
+    confirmed.current = true;
+    setIsSubmitting(true);
+    setConfirmOpen(false);
+    formRef.current?.requestSubmit();
+  }
 
   return (
     <motion.div
@@ -54,40 +76,26 @@ export function TopUpForm({ balance, error, receipt }: TopUpFormProps) {
       </header>
 
       {completedTopUp && (
-        <motion.section
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          role="status"
-          aria-live="polite"
-          className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 p-4"
+        <ToastNotice
+          variant="success"
+          title="Recarga completada"
+          description={`Agregaste ${money.format(completedTopUp.amount)} a tu billetera.`}
         >
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700 dark:text-emerald-300" />
-            <div className="space-y-1">
-              <h2 className="font-semibold text-emerald-800 dark:text-emerald-200">Recarga completada</h2>
-              <p className="text-sm text-emerald-900/90 dark:text-emerald-100/90">
-                Agregaste {money.format(completedTopUp.amount)} a tu billetera.
-              </p>
-              <p className="text-xs text-zinc-600 dark:text-zinc-300">
-                Saldo después de la recarga: <strong className="tabular-nums">
-                  {completedTopUp.balanceAfter === null
-                    ? balance === null ? "No disponible" : money.format(balance)
-                    : money.format(completedTopUp.balanceAfter)}
-                </strong>
-                <span className="ml-2 text-zinc-500 dark:text-zinc-400">Comprobante #{completedTopUp.id}</span>
-              </p>
-            </div>
-          </div>
-        </motion.section>
+          Saldo después de la recarga: {completedTopUp.balanceAfter === null
+            ? balance === null ? "No disponible" : money.format(balance)
+            : money.format(completedTopUp.balanceAfter)} · Comprobante #{completedTopUp.id}
+        </ToastNotice>
       )}
 
       {error && (
-        <div role="alert" aria-live="assertive" className="alert-error">
-          {messageFor(error)}
-        </div>
+        <ToastNotice
+          variant="error"
+          title="No se pudo completar la recarga"
+          description={messageFor(error) ?? "Revisa los datos e inténtalo de nuevo."}
+        />
       )}
 
-      <form action={topUp} className="space-y-5">
+      <form ref={formRef} action={topUp} onSubmit={guardSubmit} className="space-y-5">
         <fieldset className="space-y-2.5">
           <legend className="text-sm font-medium">Selecciona un monto</legend>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -156,18 +164,40 @@ export function TopUpForm({ balance, error, receipt }: TopUpFormProps) {
           </span>
         </section>
 
-        <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 px-3.5 py-3 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
-          Esta es una recarga de demostración. No se procesa ningún cobro real.
-        </div>
-
         <motion.button
           whileTap={{ scale: 0.98 }}
           transition={{ type: "spring", bounce: 0, duration: 0.2 }}
           className="button"
+          disabled={isSubmitting}
         >
-          Confirmar recarga
+          {isSubmitting ? "Procesando…" : "Revisar recarga"}
         </motion.button>
       </form>
+
+      <ConfirmationDialog
+        open={confirmOpen}
+        title="Confirmar recarga"
+        description="Revisa el monto y el saldo estimado antes de confirmar."
+        confirmLabel="Confirmar recarga"
+        busy={isSubmitting}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={confirmTopUp}
+      >
+        <dl className="surface-tonal space-y-3 rounded-xl p-4 text-sm">
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-zinc-600 dark:text-zinc-400">Monto a recargar</dt>
+            <dd className="font-semibold tabular-nums">{money.format(numericAmount || 0)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <dt className="text-zinc-600 dark:text-zinc-400">Saldo actual</dt>
+            <dd className="font-medium tabular-nums">{balance === null ? "No disponible" : money.format(balance)}</dd>
+          </div>
+          <div className="flex items-center justify-between gap-4 border-t border-zinc-300/70 pt-3 font-semibold dark:border-zinc-700">
+            <dt>Saldo después de recargar</dt>
+            <dd className="tabular-nums">{estimatedBalance === null ? "No disponible" : money.format(estimatedBalance)}</dd>
+          </div>
+        </dl>
+      </ConfirmationDialog>
     </motion.div>
   );
 }
